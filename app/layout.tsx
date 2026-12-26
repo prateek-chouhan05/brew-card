@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/archivo/wdth.css"; // weight and width axes: the greeting is set wide
-import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/AppShell";
 import { InstallButton } from "@/components/Pwa";
 import { Icon } from "@/components/Icon";
+import { SITE, TAGLINE } from "@/lib/meta";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
-  title: { default: "Brew Card", template: "%s · Brew Card" },
+  metadataBase: new URL(SITE),
+  title: { default: TAGLINE, template: "%s · Brew Card" },
   description:
     "Brew card for AeroPress, French press, V60, moka pot and instant: recipes matched to your bean's roast and flavour, grind settings for 16 grinders, and a phase-by-phase timer.",
   appleWebApp: { capable: true, title: "Brew Card", statusBarStyle: "default" },

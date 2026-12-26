@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ALL, entryById } from "@/lib/catalog";
+import { pageMeta } from "@/lib/meta";
 import { BrewConsole } from "@/components/BrewConsole";
 import { BackLink } from "@/components/BackLink";
 
@@ -15,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const e = entryById(id);
   if (!e) return {};
   const description = e.kind === "drink" ? e.desc : e.kind === "house" ? e.notes : `${e.name} by ${e.author} — ${e.why}`;
-  return { title: e.name, description };
+  return pageMeta(`/recipes/${id}/`, e.name, description);
 }
 
 export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {

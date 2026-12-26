@@ -406,7 +406,7 @@ function TimerPanel({ tb, finish, water }: { tb: TimerBrew; finish: string; wate
     upIc = ready[0]; up = ready[1];
   }
   else if (nxt && nxt.k === "flip" && Math.ceil(s.marks[s.idx + 1] - s.clamped) <= 10) {
-    upIc = "flip"; up = `Flip in ${Math.ceil(s.marks[s.idx + 1] - s.clamped)}s — get the cap and mug ready`; alert = true;
+    upIc = "flip"; up = `Get ready: flip in ${Math.ceil(s.marks[s.idx + 1] - s.clamped)}s. Cap and mug to hand`; alert = true;
   } else if (nxt) up = `Then — ${segWord(nxt)}: ${nxt.lbl}`;
   else up = "Last phase";
   const finishText = finish.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").trim();

@@ -15,7 +15,8 @@ for (const [w, h] of WIDTHS) {
     const p = await ctx.newPage();
     const errors: string[] = [];
     p.on("pageerror", (e) => errors.push(String(e)));
-    p.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    p.on("console", (m) => { if (m.type() === "error" && !m.location().url.includes("/_vercel/")) errors.push(m.text()); });
+    // (Vercel serves its analytics script only when deployed)
     await p.goto("/");
 
     // first run: the welcome, no dialog; "Just browsing" goes straight to every recipe

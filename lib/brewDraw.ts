@@ -227,12 +227,12 @@ export function drawChamberClock(c: Ctx, w: number, h: number, m: Moment, e: Dra
   const ins = m.inverted ? 1 : m.started ? easeOut(clamp((m.t - (m.pressStart - 3)) / 3)) : 0;
   if (ins > 0) {
     const lift = (1 - ins) * S * 0.14;
-    c.globalAlpha = Math.min(1, ins * 1.4);
+    fadeGroup(c, Math.min(1, ins * 1.4), (c) => {
     c.fillStyle = P.plunger; c.strokeStyle = P.steel; c.lineWidth = S * 0.008;
     rr(c, x0 + S * 0.01, sealY - L + S * 0.02 - lift, cw - S * 0.02, L - S * 0.02, S * 0.006); c.fill(); c.stroke();
     rr(c, x0 - S * 0.035, sealY - L - lift, cw + S * 0.07, S * 0.022, S * 0.008); c.fill(); c.stroke();
     c.fillStyle = P.cap; rr(c, x0 + S * 0.003, sealY - lift, cw - S * 0.006, sealH, S * 0.006); c.fill();
-    c.globalAlpha = 1;
+    });
   }
   c.restore();
 
@@ -380,7 +380,7 @@ function drawPressClock(c: Ctx, w: number, h: number, m: Moment, e: DrawEnv) {
     const surface = yb - fullH, meshTop = yt + S * 0.05;
     const meshY = m.started && fullH > 0 ? lerp(meshTop, Math.max(meshTop, surface - S * 0.012), plunge) : meshTop;
     const knobY = meshY - bh * 0.62 - lift;
-    c.globalAlpha = Math.min(1, ins * 1.4);
+    fadeGroup(c, Math.min(1, ins * 1.4), (c) => {
     c.strokeStyle = P.steel; c.lineWidth = S * 0.012; c.lineCap = "round";
     c.beginPath(); c.moveTo(cx, knobY); c.lineTo(cx, meshY - lift); c.stroke(); c.lineCap = "butt";
     c.fillStyle = P.plunger; c.lineWidth = S * 0.006;
@@ -389,7 +389,7 @@ function drawPressClock(c: Ctx, w: number, h: number, m: Moment, e: DrawEnv) {
     for (let i = 1; i < 10; i++) { const x = x0 + (bw * i) / 10; c.beginPath(); c.moveTo(x, meshY - lift + S * 0.003); c.lineTo(x, meshY - lift + S * 0.013); c.stroke(); }
     c.fillStyle = P.cap; rr(c, x0 - S * 0.008, lidY, bw + S * 0.016, S * 0.026, S * 0.01); c.fill();
     c.beginPath(); c.arc(cx, knobY - S * 0.014, S * 0.024, 0, Math.PI * 2); c.fill();
-    c.globalAlpha = 1;
+    });
   }
   c.restore();
 
@@ -503,20 +503,39 @@ function steam(c: Ctx, x: number, y: number, S: number, e: DrawEnv) {
   }
   c.restore();
 }
+/**
+ * Fade a drawing made of overlapping shapes as one picture: it is drawn solid on a spare canvas and
+ * laid down once, so the shapes underneath never show through while it fades.
+ */
+let layer: HTMLCanvasElement | null = null;
+function fadeGroup(c: Ctx, a: number, draw: (g: Ctx) => void) {
+  if (a >= 1) { draw(c); return; }
+  if (a <= 0) return;
+  layer ??= document.createElement("canvas");
+  if (layer.width !== c.canvas.width || layer.height !== c.canvas.height) { layer.width = c.canvas.width; layer.height = c.canvas.height; }
+  const g = layer.getContext("2d");
+  if (!g) { draw(c); return; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, layer.width, layer.height);
+  g.setTransform(c.getTransform());
+  g.save(); draw(g); g.restore();
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = a; c.drawImage(layer, 0, 0); c.restore();
+}
+
 /** A clear glass mug, so you can watch it fill. Returns the coffee surface's y. */
-function glassMug(c: Ctx, mg: { x: number; y: number; w: number; h: number }, fill: number, S: number, a: number, done: boolean, e: DrawEnv) {
+function glassMug(ctx: Ctx, mg: { x: number; y: number; w: number; h: number }, fill: number, S: number, a: number, done: boolean, e: DrawEnv) {
   const { P } = e, { x, y, w, h } = mg;
   if (a <= 0) return y + h;
   const inset = S * 0.012, base = S * 0.02, taper = S * 0.018;
+  const innerTop = y + inset, innerBot = y + h - base;
+  const lvl = clamp(fill) * 0.86 * (innerBot - innerTop), surface = innerBot - lvl;
+  fadeGroup(ctx, a, (c) => {
   const body = () => { c.beginPath(); c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w - taper, y + h); c.lineTo(x + taper, y + h); c.closePath(); };
-  c.save(); c.globalAlpha = a;
+  c.save();
   c.strokeStyle = P.steel; c.lineWidth = S * 0.022; c.lineCap = "round";
   c.beginPath(); c.moveTo(x + w - S * 0.01, y + h * 0.22);
   c.bezierCurveTo(x + w + S * 0.085, y + h * 0.18, x + w + S * 0.075, y + h * 0.8, x + w - taper * 0.6, y + h * 0.76); c.stroke();
   c.strokeStyle = P.surface; c.lineWidth = S * 0.008; c.stroke();
   body(); c.fillStyle = alpha(P.steel, 0.08); c.fill();
-  const innerTop = y + inset, innerBot = y + h - base;
-  const lvl = clamp(fill) * 0.86 * (innerBot - innerTop), surface = innerBot - lvl;
   if (lvl > 0.5) {
     c.save(); body(); c.clip();
     c.fillStyle = P.coffee; c.fillRect(x, surface, w, innerBot - surface);
@@ -528,6 +547,7 @@ function glassMug(c: Ctx, mg: { x: number; y: number; w: number; h: number }, fi
   c.fillStyle = alpha(P.surface, 0.5); c.fillRect(x + S * 0.03, y + S * 0.025, S * 0.008, h * 0.55);
   if (done) steam(c, x + w / 2, y - S * 0.015, S, e);
   c.restore();
+  });
   return surface;
 }
 /** A kitchen scale with its display: the grams of water poured so far. */

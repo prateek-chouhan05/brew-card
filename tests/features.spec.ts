@@ -517,3 +517,25 @@ test("Recipes greets you and shows a coffee of the day for the hour", async ({ p
   await p.click("#codGo");
   await expect(p).toHaveURL(/\/recipes\/my-coldbrew\/$/);
 });
+
+test("house rules: share card, focus ring, no tiny text, no sideways scroll", async ({ browser }) => {
+  for (const width of [320, 375, 1280]) {
+    const p = await (await browser.newContext({ viewport: { width, height: 800 } })).newPage();
+    for (const path of ["/recipes/my-everyday/", "/guides/"]) {
+      await p.goto(path);
+      await expect(p.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://brew-card.vercel.app/og.png");
+      await expect(p.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+      expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), `${path} at ${width}`).toBeLessThanOrEqual(0);
+      const tiny = await p.evaluate(() => Array.from(document.querySelectorAll<HTMLElement>("body *"))
+        .filter((e) => !e.closest("svg,.sr-only") && e.getClientRects().length && Array.from(e.childNodes).some((n) => n.nodeType === 3 && n.textContent!.trim()))
+        .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12).map((e) => e.className || e.tagName));
+      expect(tiny, `${path} at ${width}`).toEqual([]);
+    }
+    await p.context().close();
+  }
+  const p = await (await browser.newContext()).newPage();
+  expect((await p.request.get("/og.png")).ok()).toBeTruthy();
+  await p.goto("/"); await p.getByText("Just browsing").click();
+  await p.locator("#q").focus();
+  expect(await p.locator("#q").evaluate((e) => getComputedStyle(e).outlineStyle)).toBe("solid");
+});
